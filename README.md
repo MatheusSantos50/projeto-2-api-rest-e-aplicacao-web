@@ -62,6 +62,17 @@ GET /api/ataques/busca?attackType=malware&protocol=tcp&severityLevel=high&fromTi
 ]
 ```
 
+## Requisito 06 — Autenticação e autorização
+
+A API usa HTTP Basic sem sessão: consultas `GET /api/**` exigem o papel `USER` ou `ADMIN`; operações `POST`, `PUT`, `PATCH` e `DELETE` exigem `ADMIN`. `GET /api/status` permanece público.
+
+Para execução local, as credenciais padrão são `usuario` / `usuario123` e `admin` / `admin123`. Defina `API_USER_USERNAME`, `API_USER_PASSWORD`, `API_ADMIN_USERNAME` e `API_ADMIN_PASSWORD` no ambiente para alterá-las. As senhas são armazenadas em memória com BCrypt.
+
+```powershell
+curl.exe -u usuario:usuario123 http://localhost:8080/api/ataques?page=0&size=10
+curl.exe -u admin:admin123 -X DELETE http://localhost:8080/api/ataques/123
+```
+
 ### Executar
 
 Requisitos: JDK 17 ou superior e PostgreSQL com o banco do Projeto 1 disponível. O Maven Wrapper baixa o Maven 3.10.2 na primeira execução, se necessário.

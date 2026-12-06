@@ -39,6 +39,16 @@ O `POST` e o `PUT` recebem os 25 campos do registro. Os campos obrigatórios sã
 }
 ```
 
+## Requisito 04 — Filtros combinados
+
+`GET /api/ataques/busca` combina qualquer conjunto destes parâmetros com `AND`: `attackType`, `protocol`, `severityLevel`, `actionTaken`, `sourceIpAddress`, `destinationIpAddress`, `networkSegment`, `fromTimestamp`, `toTimestamp`, `minimumAnomalyScore` e `maximumAnomalyScore`. Os valores textuais são comparados sem diferenciar maiúsculas/minúsculas; timestamps e scores incluem os limites informados. Registros com `deleted=true` nunca aparecem. Um intervalo de datas invertido responde `400 Bad Request`.
+
+Exemplo com vários filtros na mesma consulta:
+
+```text
+GET /api/ataques/busca?attackType=malware&protocol=tcp&severityLevel=high&fromTimestamp=2023-05-30T00:00:00&toTimestamp=2023-06-01T00:00:00&minimumAnomalyScore=0.5&maximumAnomalyScore=1.0
+```
+
 ### Executar
 
 Requisitos: JDK 17 ou superior e PostgreSQL com o banco do Projeto 1 disponível. O Maven Wrapper baixa o Maven 3.10.2 na primeira execução, se necessário.

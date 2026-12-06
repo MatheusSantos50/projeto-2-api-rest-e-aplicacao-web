@@ -1,6 +1,8 @@
 package br.com.projeto2.ataque;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -34,6 +36,20 @@ public class AtaqueService {
     @Transactional(readOnly = true)
     public AtaqueResponse buscarPorId(Long id) {
         return AtaqueResponse.from(buscarAtivo(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AtaqueConsultaResponse> buscar(AtaqueFiltro filtro) {
+        if (filtro.fromTimestamp() != null && filtro.toTimestamp() != null
+                && filtro.fromTimestamp().isAfter(filtro.toTimestamp())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "fromTimestamp deve ser anterior ou igual a toTimestamp.");
+        }
+
+        Specification<AtaqueCibernetico> specification = AtaqueSpecifications.comFiltro(filtro);
+        return repository.findAll(specification, Sort.by(Sort.Direction.ASC, "id")).stream()
+                .map(AtaqueConsultaResponse::from)
+                .toList();
     }
 
     @Transactional

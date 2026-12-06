@@ -4,6 +4,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,6 +34,11 @@ public class AtaqueController {
     @GetMapping
     public List<AtaqueResumoResponse> listar() {
         return service.listar();
+    }
+
+    @GetMapping("/busca")
+    public List<AtaqueConsultaResponse> buscar(@ModelAttribute AtaqueFiltro filtro) {
+        return service.buscar(filtro);
     }
 
     @GetMapping("/{id}")

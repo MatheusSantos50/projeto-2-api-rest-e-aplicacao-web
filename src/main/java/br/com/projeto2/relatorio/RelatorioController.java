@@ -1,5 +1,8 @@
 package br.com.projeto2.relatorio;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -16,10 +19,13 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/relatorios")
+@Tag(name = "Relatórios", description = "Geração e download assíncronos de relatórios CSV.")
+@SecurityRequirement(name = "basicAuth")
 public class RelatorioController {
 
     private final RelatorioAssincronoService service;
@@ -29,8 +35,9 @@ public class RelatorioController {
     }
 
     @PostMapping("/ataques")
-    public ResponseEntity<RelatorioStatusResponse> gerarRelatorio() {
-        RelatorioStatusResponse relatorio = service.solicitar();
+    @Operation(summary = "Solicitar relatório CSV dos ataques ativos")
+    public ResponseEntity<RelatorioStatusResponse> gerarRelatorio(Locale locale) {
+        RelatorioStatusResponse relatorio = service.solicitar(locale);
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/api/relatorios/{id}")
                 .buildAndExpand(relatorio.id())
@@ -39,11 +46,13 @@ public class RelatorioController {
     }
 
     @GetMapping("/{id}")
-    public RelatorioStatusResponse consultar(@PathVariable UUID id) {
-        return service.consultar(id);
+    @Operation(summary = "Consultar o andamento de um relatório")
+    public RelatorioStatusResponse consultar(@PathVariable UUID id, Locale locale) {
+        return service.consultar(id, locale);
     }
 
     @GetMapping("/{id}/download")
+    @Operation(summary = "Baixar um relatório concluído")
     public ResponseEntity<Resource> baixar(@PathVariable UUID id) {
         Path arquivo = service.arquivoPronto(id);
         String nomeArquivo = arquivo.getFileName().toString();

@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -26,12 +27,22 @@ import java.util.List;
 public class ApiExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(ApiExceptionHandler.class);
+    private final MessageSource messageSource;
+
+    public ApiExceptionHandler(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiErrorResponse> handleResponseStatus(
             ResponseStatusException exception, HttpServletRequest request) {
         HttpStatus status = toHttpStatus(exception.getStatusCode());
-        String message = exception.getReason() == null ? status.getReasonPhrase() : exception.getReason();
+        String reason = exception.getReason();
+        String message = reason == null
+                ? status.getReasonPhrase()
+                : reason.startsWith("i18n.")
+                        ? translate(reason.substring("i18n.".length()), request)
+                        : reason;
         return response(status, message, request);
     }
 
@@ -42,7 +53,7 @@ public class ApiExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .distinct()
                 .toList();
-        return response(HttpStatus.BAD_REQUEST, "Os dados enviados são inválidos.", request, details);
+        return response(HttpStatus.BAD_REQUEST, translate("error.validation", request), request, details);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -51,52 +62,52 @@ public class ApiExceptionHandler {
         List<String> details = exception.getConstraintViolations().stream()
                 .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
                 .toList();
-        return response(HttpStatus.BAD_REQUEST, "Os dados enviados são inválidos.", request, details);
+        return response(HttpStatus.BAD_REQUEST, translate("error.validation", request), request, details);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> handleUnreadableMessage(HttpServletRequest request) {
-        return response(HttpStatus.BAD_REQUEST, "O corpo da requisição contém JSON inválido ou campos mal formatados.", request);
+        return response(HttpStatus.BAD_REQUEST, translate("error.malformedJson", request), request);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
             MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
         return response(HttpStatus.BAD_REQUEST,
-                "O parâmetro '" + exception.getName() + "' tem um formato inválido.", request);
+                translate("error.invalidParameter", request, exception.getName()), request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataConflict(HttpServletRequest request) {
         return response(HttpStatus.CONFLICT,
-                "A operação conflita com uma restrição dos dados existentes.", request);
+                translate("error.conflict", request), request);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiErrorResponse> handleMethodNotAllowed(HttpServletRequest request) {
-        return response(HttpStatus.METHOD_NOT_ALLOWED, "O método HTTP não é permitido nesta rota.", request);
+        return response(HttpStatus.METHOD_NOT_ALLOWED, translate("error.methodNotAllowed", request), request);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiErrorResponse> handleUnsupportedMediaType(HttpServletRequest request) {
         return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                "O tipo de conteúdo enviado não é suportado.", request);
+                translate("error.unsupportedMediaType", request), request);
     }
 
     @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
     public ResponseEntity<ApiErrorResponse> handleNotAcceptable(HttpServletRequest request) {
         return response(HttpStatus.NOT_ACCEPTABLE,
-                "A API não consegue produzir um formato aceito pela requisição.", request);
+                translate("error.notAcceptable", request), request);
     }
 
     @ExceptionHandler(PropertyReferenceException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidSort(HttpServletRequest request) {
-        return response(HttpStatus.BAD_REQUEST, "O campo de ordenação solicitado não existe.", request);
+        return response(HttpStatus.BAD_REQUEST, translate("error.invalidSort", request), request);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleNotFound(HttpServletRequest request) {
-        return response(HttpStatus.NOT_FOUND, "A rota solicitada não foi encontrada.", request);
+        return response(HttpStatus.NOT_FOUND, translate("error.routeNotFound", request), request);
     }
 
     @ExceptionHandler(Exception.class)
@@ -104,7 +115,11 @@ public class ApiExceptionHandler {
             Exception exception, HttpServletRequest request) {
         logger.error("Erro não tratado durante a requisição {}", request.getRequestURI(), exception);
         return response(HttpStatus.INTERNAL_SERVER_ERROR,
-                "Ocorreu um erro interno ao processar a requisição.", request);
+                translate("error.internal", request), request);
+    }
+
+    private String translate(String key, HttpServletRequest request, Object... arguments) {
+        return messageSource.getMessage(key, arguments, request.getLocale());
     }
 
     private ResponseEntity<ApiErrorResponse> response(

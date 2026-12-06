@@ -90,9 +90,47 @@ do {
 curl.exe -u usuario:usuario123 "http://localhost:8080$($job.downloadUrl)" -o ataques.csv
 ```
 
+## Requisito 09 — Internacionalização e aplicação Web
+
+As mensagens da API são mantidas em `messages.properties` (português) e `messages_en.properties` (inglês). O idioma da resposta é escolhido pelo cabeçalho HTTP `Accept-Language`; mensagens de erros, validações e relatórios usam o mesmo mecanismo. `GET /api/i18n/messages` fornece as traduções da interface.
+
+A aplicação Web está em `src/main/resources/static/` e é servida pelo próprio Spring Boot. Ela permite entrar com as credenciais da API, consultar e paginar os registros, combinar filtros por tipo, protocolo, severidade e período, cadastrar, editar e excluir logicamente ataques, ver estatísticas e gerar/baixar o CSV assíncrono. A troca de idioma entre português e inglês atualiza a interface e as mensagens retornadas pela API. As operações de escrita exigem a conta `ADMIN`.
+
+Depois de iniciar a aplicação conforme as instruções abaixo, abra `http://localhost:8080/`. Entre com `usuario` / `usuario123` para consultar dados ou `admin` / `admin123` para operações administrativas da API.
+
+## Requisito 10 — Integração, testes e demonstração
+
+Os dois projetos usam Java 25 e o banco PostgreSQL `cybersecurity`. O Projeto 1 cria e popula `ataque_cibernetico`, incluindo `csv_fingerprint`; o Projeto 2 valida as colunas existentes com `spring.jpa.hibernate.ddl-auto=validate` e o Flyway adiciona a coluna `deleted` sem apagar registros. Rode a importação antes de iniciar a API. O Projeto 1 termina após processar o CSV; a API permanece ativa na porta 8080.
+
+### Documentação OpenAPI
+
+Com a aplicação do Projeto 2 em execução, abra `http://localhost:8080/swagger-ui.html`. O documento OpenAPI em JSON fica em `http://localhost:8080/v3/api-docs`. A documentação descreve os grupos de endpoints, parâmetros, corpos e respostas; use o botão **Authorize** do Swagger UI com HTTP Basic. Leituras aceitam `USER` ou `ADMIN`; gravações exigem `ADMIN`.
+
+### Testes automatizados
+
+Cada projeto pode ser validado isoladamente, sem importar o CSV real nem alterar o PostgreSQL: os testes usam um banco H2 descartável.
+
+```powershell
+# Na pasta do Projeto 1
+.\mvnw.cmd clean verify
+
+# Na pasta do Projeto 2
+.\mvnw.cmd clean verify
+```
+
+O Projeto 1 testa a importação, a rejeição de linhas inválidas, o relatório de erros e a deduplicação. O Projeto 2 testa a API com MockMvc e H2: status público, documentação OpenAPI, mensagens traduzidas, autenticação, autorização e CRUD com exclusão lógica.
+
+### Demonstração integrada
+
+1. Confirme que o PostgreSQL está ativo e defina `DB_USERNAME` e `DB_PASSWORD` no PowerShell.
+2. Coloque o CSV real em `Projeto 1 - CSV para BD/data/cybersecurity_attacks.csv` e execute `.\mvnw.cmd spring-boot:run` na pasta do Projeto 1. Confira no console os totais de registros persistidos e duplicados ignorados.
+3. Na pasta do Projeto 2, execute `.\mvnw.cmd spring-boot:run` com as mesmas variáveis de banco. O Flyway adiciona `deleted` na primeira inicialização da API.
+4. Demonstre `/api/status`, a documentação Swagger UI e a página `http://localhost:8080/` nos dois idiomas. Entre como `admin` para criar, editar e excluir logicamente um registro, e como `usuario` para mostrar a leitura sem permissão de escrita.
+5. Gere o relatório CSV pela página e finalize com uma consulta SQL de contagem na tabela `ataque_cibernetico`.
+
 ### Executar
 
-Requisitos: JDK 17 ou superior e PostgreSQL com o banco do Projeto 1 disponível. O Maven Wrapper baixa o Maven 3.10.2 na primeira execução, se necessário.
+Requisitos: JDK 25 e PostgreSQL com o banco do Projeto 1 disponível. O Maven Wrapper baixa o Maven 3.10.2 na primeira execução, se necessário.
 
 ```powershell
 $env:DB_USERNAME = "postgres"

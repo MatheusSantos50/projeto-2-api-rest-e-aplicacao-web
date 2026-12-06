@@ -3,6 +3,7 @@ package br.com.projeto2.config;
 import br.com.projeto2.api.ApiErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -33,12 +34,15 @@ import jakarta.servlet.http.HttpServletResponse;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http, ObjectMapper objectMapper, MessageSource messageSource) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, "/api/status").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/i18n/messages").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/relatorios/**").hasAnyRole("USER", "ADMIN")
@@ -50,11 +54,11 @@ public class SecurityConfig {
                         .anyRequest().permitAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) -> writeError(
-                                objectMapper, request, response, HttpStatus.UNAUTHORIZED,
-                                "Autenticação necessária.", true))
+                                objectMapper, messageSource, request, response, HttpStatus.UNAUTHORIZED,
+                                "error.unauthenticated", true))
                         .accessDeniedHandler((request, response, exception) -> writeError(
-                                objectMapper, request, response, HttpStatus.FORBIDDEN,
-                                "Você não tem permissão para executar esta operação.", false)))
+                                objectMapper, messageSource, request, response, HttpStatus.FORBIDDEN,
+                                "error.forbidden", false)))
                 .httpBasic(Customizer.withDefaults())
                 .formLogin(form -> form.disable())
                 .build();
@@ -62,10 +66,11 @@ public class SecurityConfig {
 
     private void writeError(
             ObjectMapper objectMapper,
+            MessageSource messageSource,
             HttpServletRequest request,
             HttpServletResponse response,
             HttpStatus status,
-            String message,
+            String messageKey,
             boolean basicChallenge) throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -74,7 +79,9 @@ public class SecurityConfig {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"api\"");
         }
         objectMapper.writeValue(response.getOutputStream(),
-                ApiErrorResponse.of(status, message, request.getRequestURI(), List.of()));
+                ApiErrorResponse.of(status,
+                        messageSource.getMessage(messageKey, null, request.getLocale()),
+                        request.getRequestURI(), List.of()));
     }
 
     @Bean

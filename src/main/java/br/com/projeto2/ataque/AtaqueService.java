@@ -28,7 +28,7 @@ public class AtaqueService {
     public AtaqueResumoResponse primeiroRegistro() {
         AtaqueCibernetico ataque = repository.findFirstByDeletedFalseOrderByIdAsc()
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Nenhum ataque encontrado no banco de dados."));
+                        HttpStatus.NOT_FOUND, "i18n.error.noAttacks"));
         return AtaqueResumoResponse.from(ataque);
     }
 
@@ -42,7 +42,7 @@ public class AtaqueService {
         if (filtro.fromTimestamp() != null && filtro.toTimestamp() != null
                 && filtro.fromTimestamp().isAfter(filtro.toTimestamp())) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "fromTimestamp deve ser anterior ou igual a toTimestamp.");
+                    HttpStatus.BAD_REQUEST, "i18n.error.invalidDateRange");
         }
 
         Specification<AtaqueCibernetico> specification = AtaqueSpecifications.comFiltro(filtro);
@@ -81,6 +81,6 @@ public class AtaqueService {
     private AtaqueCibernetico buscarAtivo(Long id) {
         return repository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Ataque não encontrado."));
+                        HttpStatus.NOT_FOUND, "i18n.error.attackNotFound"));
     }
 }

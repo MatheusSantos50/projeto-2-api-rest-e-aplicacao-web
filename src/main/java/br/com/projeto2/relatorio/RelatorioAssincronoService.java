@@ -3,11 +3,13 @@ package br.com.projeto2.relatorio;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,16 +23,19 @@ public class RelatorioAssincronoService {
 
     private final RelatorioCsvGenerator generator;
     private final Executor executor;
+    private final MessageSource messageSource;
     private final ConcurrentHashMap<UUID, RelatorioJob> jobs = new ConcurrentHashMap<>();
 
     public RelatorioAssincronoService(
             RelatorioCsvGenerator generator,
-            @Qualifier("relatorioExecutor") Executor executor) {
+            @Qualifier("relatorioExecutor") Executor executor,
+            MessageSource messageSource) {
         this.generator = generator;
         this.executor = executor;
+        this.messageSource = messageSource;
     }
 
-    public RelatorioStatusResponse solicitar() {
+    public RelatorioStatusResponse solicitar(Locale locale) {
         RelatorioJob job = new RelatorioJob(UUID.randomUUID());
         jobs.put(job.id(), job);
         try {
@@ -39,22 +44,22 @@ public class RelatorioAssincronoService {
         } catch (RejectedExecutionException exception) {
             jobs.remove(job.id());
             throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE, "A fila de relatórios está cheia. Tente novamente.");
+                    HttpStatus.SERVICE_UNAVAILABLE, "i18n.error.reportQueueFull");
         }
-        return job.resposta();
+        return job.resposta(messageSource, locale);
     }
 
-    public RelatorioStatusResponse consultar(UUID id) {
-        return localizar(id).resposta();
+    public RelatorioStatusResponse consultar(UUID id, Locale locale) {
+        return localizar(id).resposta(messageSource, locale);
     }
 
     public Path arquivoPronto(UUID id) {
         RelatorioJob job = localizar(id);
         return switch (job.estado()) {
             case PROCESSANDO -> throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "O relatório ainda está sendo gerado.");
+                    HttpStatus.CONFLICT, "i18n.error.reportGenerating");
             case FALHOU -> throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "O relatório não pôde ser gerado.");
+                    HttpStatus.INTERNAL_SERVER_ERROR, "i18n.error.reportFailed");
             case CONCLUIDO -> job.arquivo();
         };
     }
@@ -62,7 +67,7 @@ public class RelatorioAssincronoService {
     private RelatorioJob localizar(UUID id) {
         RelatorioJob job = jobs.get(id);
         if (job == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Relatório não encontrado.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "i18n.error.reportNotFound");
         }
         return job;
     }

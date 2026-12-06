@@ -7,13 +7,13 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record AtaqueRequest(
-        @NotNull LocalDateTime timestamp,
-        @NotBlank String sourceIpAddress,
-        @NotBlank String destinationIpAddress,
-        @NotNull Integer sourcePort,
-        @NotNull Integer destinationPort,
-        @NotBlank String protocol,
-        @NotNull Integer packetLength,
+        @NotNull(message = "{validation.required}") LocalDateTime timestamp,
+        @NotBlank(message = "{validation.required}") String sourceIpAddress,
+        @NotBlank(message = "{validation.required}") String destinationIpAddress,
+        @NotNull(message = "{validation.required}") Integer sourcePort,
+        @NotNull(message = "{validation.required}") Integer destinationPort,
+        @NotBlank(message = "{validation.required}") String protocol,
+        @NotNull(message = "{validation.required}") Integer packetLength,
         String packetType,
         String trafficType,
         String payloadData,

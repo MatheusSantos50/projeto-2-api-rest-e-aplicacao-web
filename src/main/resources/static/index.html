@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101a2b">
+    <title data-i18n="web.title">Projeto 2 — API REST e Aplicação Web</title>
+    <link rel="stylesheet" href="/app.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="brand">
+        <span class="brand-mark" aria-hidden="true">P2</span>
+        <div>
+            <h1 data-i18n="web.title">Projeto 2 — API REST e Aplicação Web</h1>
+            <p data-i18n="web.subtitle">Consulta e explore os dados de ataques cibernéticos.</p>
+        </div>
+    </div>
+    <label class="language-picker">
+        <span data-i18n="web.language">Idioma</span>
+        <select id="language">
+            <option value="pt-BR" data-i18n="web.langPortuguese">Português</option>
+            <option value="en" data-i18n="web.langEnglish">Inglês</option>
+        </select>
+    </label>
+</header>
+
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+<section id="login-panel" class="login-panel panel">
+    <div class="section-heading">
+        <span class="eyebrow">API REST</span>
+        <h2 data-i18n="web.loginTitle">Entrar na API</h2>
+        <p data-i18n="web.loginHint">Use as credenciais de demonstração ou as configuradas no ambiente.</p>
+    </div>
+    <form id="login-form" class="login-form">
+        <label>
+            <span data-i18n="web.username">Usuário</span>
+            <input name="username" autocomplete="username" required>
+        </label>
+        <label>
+            <span data-i18n="web.password">Senha</span>
+            <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button button-primary" type="submit" data-i18n="web.signIn">Entrar</button>
+    </form>
+</section>
+
+<main id="dashboard" hidden>
+    <div class="dashboard-toolbar">
+        <p id="signed-in-as" class="signed-in"></p>
+        <button id="logout-button" class="button button-quiet" type="button" data-i18n="web.logout">Sair</button>
+    </div>
+
+    <section class="panel">
+        <div class="section-heading compact-heading">
+            <span class="eyebrow">01</span>
+            <h2 data-i18n="web.filters">Filtros combinados</h2>
+        </div>
+        <form id="filter-form" class="filter-grid">
+            <label>
+                <span data-i18n="web.attackType">Tipo de ataque</span>
+                <input name="attackType" autocomplete="off">
+            </label>
+            <label>
+                <span data-i18n="web.protocol">Protocolo</span>
+                <input name="protocol" autocomplete="off">
+            </label>
+            <label>
+                <span data-i18n="web.severity">Severidade</span>
+                <input name="severityLevel" autocomplete="off">
+            </label>
+            <label>
+                <span data-i18n="web.fromDate">Data inicial</span>
+                <input name="fromTimestamp" type="datetime-local">
+            </label>
+            <label>
+                <span data-i18n="web.toDate">Data final</span>
+                <input name="toTimestamp" type="datetime-local">
+            </label>
+            <div class="filter-actions">
+                <button class="button button-primary" type="submit" data-i18n="web.apply">Aplicar filtros</button>
+                <button id="clear-filters" class="button button-quiet" type="button" data-i18n="web.clear">Limpar filtros</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading compact-heading">
+            <span class="eyebrow">02</span>
+            <h2 id="record-form-title" data-i18n="web.createRecordTitle">Cadastrar ataque</h2>
+        </div>
+        <p class="form-hint" data-i18n="web.recordFormHint">Campos com * são obrigatórios. Para criar, editar ou excluir, entre como administrador.</p>
+        <form id="record-form" class="record-form-grid">
+            <label><span data-i18n="web.timestampRequired">Data e hora *</span><input name="timestamp" type="datetime-local" required></label>
+            <label><span data-i18n="web.source">IP de origem *</span><input name="sourceIpAddress" required></label>
+            <label><span data-i18n="web.destination">IP de destino *</span><input name="destinationIpAddress" required></label>
+            <label><span data-i18n="web.sourcePort">Porta de origem *</span><input name="sourcePort" type="number" min="0" max="65535" required></label>
+            <label><span data-i18n="web.destinationPort">Porta de destino *</span><input name="destinationPort" type="number" min="0" max="65535" required></label>
+            <label><span data-i18n="web.protocol">Protocolo *</span><input name="protocol" required></label>
+            <label><span data-i18n="web.packetLength">Tamanho do pacote *</span><input name="packetLength" type="number" min="0" required></label>
+            <label><span data-i18n="web.attackType">Tipo de ataque</span><input name="attackType"></label>
+            <label><span data-i18n="web.severity">Severidade</span><input name="severityLevel"></label>
+            <label><span data-i18n="web.action">Ação tomada</span><input name="actionTaken"></label>
+            <div class="filter-actions">
+                <button class="button button-primary" type="submit" data-i18n="web.saveRecord">Salvar registro</button>
+                <button id="cancel-edit" class="button button-quiet" type="button" data-i18n="web.cancelEdit" hidden>Cancelar edição</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading compact-heading">
+            <span class="eyebrow">03</span>
+            <h2 data-i18n="web.records">Registros</h2>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th data-i18n="web.id">ID</th>
+                    <th data-i18n="web.timestamp">Data e hora</th>
+                    <th data-i18n="web.source">IP de origem</th>
+                    <th data-i18n="web.destination">IP de destino</th>
+                    <th data-i18n="web.protocol">Protocolo</th>
+                    <th data-i18n="web.attack">Tipo de ataque</th>
+                    <th data-i18n="web.severityHeader">Severidade</th>
+                    <th data-i18n="web.action">Ação tomada</th>
+                    <th data-i18n="web.operations">Operações</th>
+                </tr>
+                </thead>
+                <tbody id="records-body"></tbody>
+            </table>
+        </div>
+        <div class="pagination">
+            <button id="previous-page" class="button button-quiet" type="button" data-i18n="web.previous">Anterior</button>
+            <p id="page-summary" aria-live="polite"></p>
+            <button id="next-page" class="button button-quiet" type="button" data-i18n="web.next">Próxima</button>
+        </div>
+    </section>
+
+    <section class="bottom-grid">
+        <section class="panel">
+            <div class="section-heading compact-heading">
+                <span class="eyebrow">04</span>
+                <h2 data-i18n="web.statistics">Estatísticas por tipo de ataque</h2>
+            </div>
+            <div class="table-wrap">
+                <table class="stats-table">
+                    <thead>
+                    <tr>
+                        <th data-i18n="web.attackTypeHeader">Tipo de ataque</th>
+                        <th data-i18n="web.totalHeader">Quantidade</th>
+                    </tr>
+                    </thead>
+                    <tbody id="statistics-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel report-panel">
+            <div class="section-heading compact-heading">
+                <span class="eyebrow">05</span>
+                <h2 data-i18n="web.reportTitle">Relatório CSV</h2>
+            </div>
+            <p data-i18n="web.reportDescription">Gere e baixe um relatório dos registros ativos.</p>
+            <button id="report-button" class="button button-primary" type="button" data-i18n="web.generateReport">Gerar relatório</button>
+        </section>
+    </section>
+</main>
+
+<footer class="site-footer" data-i18n="web.footer">Projeto 2 · Spring Boot · PostgreSQL</footer>
+</body>
+</html>

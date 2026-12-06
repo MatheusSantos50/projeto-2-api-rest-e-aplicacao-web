@@ -2,7 +2,9 @@ package br.com.projeto2.relatorio;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
+import org.springframework.context.MessageSource;
 
 final class RelatorioJob {
 
@@ -41,14 +43,14 @@ final class RelatorioJob {
         return estado;
     }
 
-    RelatorioStatusResponse resposta() {
+    RelatorioStatusResponse resposta(MessageSource messageSource, Locale locale) {
         String downloadUrl = estado == Estado.CONCLUIDO
                 ? "/api/relatorios/" + id + "/download"
                 : null;
-        String mensagem = switch (estado) {
-            case PROCESSANDO -> "O relatório está sendo gerado.";
-            case CONCLUIDO -> "O relatório está pronto para download.";
-            case FALHOU -> "Não foi possível gerar o relatório.";
+        String chaveMensagem = switch (estado) {
+            case PROCESSANDO -> "web.reportProcessing";
+            case CONCLUIDO -> "web.reportReady";
+            case FALHOU -> "web.reportFailed";
         };
         return new RelatorioStatusResponse(
                 id,
@@ -56,6 +58,6 @@ final class RelatorioJob {
                 solicitadoEm,
                 finalizadoEm,
                 downloadUrl,
-                mensagem);
+                messageSource.getMessage(chaveMensagem, null, locale));
     }
 }

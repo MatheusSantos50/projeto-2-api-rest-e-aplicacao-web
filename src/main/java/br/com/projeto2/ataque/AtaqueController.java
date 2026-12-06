@@ -1,5 +1,8 @@
 package br.com.projeto2.ataque;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import jakarta.validation.Valid;
@@ -21,6 +24,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/ataques")
+@Tag(name = "Ataques", description = "Consulta e gerenciamento de registros de ataques cibernéticos.")
+@SecurityRequirement(name = "basicAuth")
 public class AtaqueController {
 
     private final AtaqueService service;
@@ -30,17 +35,20 @@ public class AtaqueController {
     }
 
     @GetMapping("/primeiro")
+    @Operation(summary = "Consultar o ataque ativo mais antigo")
     public AtaqueResumoResponse primeiroRegistro() {
         return service.primeiroRegistro();
     }
 
     @GetMapping
+    @Operation(summary = "Listar ataques ativos com paginação")
     public AtaquePaginaResponse<AtaqueResumoResponse> listar(
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
         return AtaquePaginaResponse.from(service.listar(pageable));
     }
 
     @GetMapping("/busca")
+    @Operation(summary = "Buscar ataques usando filtros combinados")
     public AtaquePaginaResponse<AtaqueConsultaResponse> buscar(
             @ModelAttribute AtaqueFiltro filtro,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
@@ -48,16 +56,19 @@ public class AtaqueController {
     }
 
     @GetMapping("/estatisticas/por-tipo")
+    @Operation(summary = "Consultar totais por tipo de ataque")
     public List<AtaqueEstatisticaResponse> estatisticasPorTipo() {
         return service.estatisticasPorTipo();
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Consultar um ataque pelo identificador")
     public AtaqueResponse buscarPorId(@PathVariable Long id) {
         return service.buscarPorId(id);
     }
 
     @PostMapping
+    @Operation(summary = "Cadastrar um ataque", description = "Exige o papel ADMIN.")
     public ResponseEntity<AtaqueResponse> criar(@Valid @RequestBody AtaqueRequest request) {
         AtaqueResponse criado = service.criar(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -68,11 +79,13 @@ public class AtaqueController {
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Atualizar um ataque", description = "Exige o papel ADMIN.")
     public AtaqueResponse atualizar(@PathVariable Long id, @Valid @RequestBody AtaqueRequest request) {
         return service.atualizar(id, request);
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Excluir logicamente um ataque", description = "Exige o papel ADMIN.")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         service.excluirLogicamente(id);
         return ResponseEntity.noContent().build();

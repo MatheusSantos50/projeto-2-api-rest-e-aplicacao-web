@@ -12,6 +12,33 @@ A API consulta o banco `cybersecurity`, tabela `ataque_cibernetico`, criado pelo
 
 O schema é validado ao iniciar (`spring.jpa.hibernate.ddl-auto=validate`); a API não altera a tabela nesta etapa. A URL padrão é `jdbc:postgresql://localhost:5432/cybersecurity`. O usuário e a senha são lidos de `DB_USERNAME` e `DB_PASSWORD`, sem credenciais salvas no projeto. Também é possível configurar `DB_URL`.
 
+## Requisito 03 — CRUD e exclusão lógica
+
+As rotas de leitura retornam apenas registros ativos. A rota `DELETE` marca `deleted=true` no PostgreSQL; ela não apaga fisicamente o registro. Uma migração Flyway adiciona a coluna com valor inicial `false` para os registros já existentes.
+
+| Método | Rota | Operação |
+| --- | --- | --- |
+| `GET` | `/api/ataques` | Lista registros ativos (resumo) |
+| `GET` | `/api/ataques/{id}` | Consulta um registro ativo |
+| `POST` | `/api/ataques` | Cria um registro e responde `201 Created` |
+| `PUT` | `/api/ataques/{id}` | Atualiza um registro ativo |
+| `DELETE` | `/api/ataques/{id}` | Marca como excluído e responde `204 No Content` |
+
+O `POST` e o `PUT` recebem os 25 campos do registro. Os campos obrigatórios são `timestamp`, `sourceIpAddress`, `destinationIpAddress`, `sourcePort`, `destinationPort`, `protocol` e `packetLength`. Exemplo mínimo:
+
+```json
+{
+  "timestamp": "2025-11-10T10:12:45",
+  "sourceIpAddress": "192.0.2.10",
+  "destinationIpAddress": "198.51.100.20",
+  "sourcePort": 443,
+  "destinationPort": 53000,
+  "protocol": "TCP",
+  "packetLength": 1200,
+  "attackType": "Malware"
+}
+```
+
 ### Executar
 
 Requisitos: JDK 17 ou superior e PostgreSQL com o banco do Projeto 1 disponível. O Maven Wrapper baixa o Maven 3.10.2 na primeira execução, se necessário.

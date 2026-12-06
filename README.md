@@ -6,19 +6,30 @@ Aplicação Spring Boot para consultar, filtrar e gerenciar os dados do Projeto 
 
 A aplicação expõe `GET /api/status`, que responde com HTTP 200 e um objeto JSON informando que a API está online.
 
+## Requisito 02 — PostgreSQL e JPA
+
+A API consulta o banco `cybersecurity`, tabela `ataque_cibernetico`, criado pelo Projeto 1. O endpoint `GET /api/ataques/primeiro` retorna o registro com menor `id` em JSON, com os campos `id`, `timestamp`, `sourceIpAddress`, `destinationIpAddress` e `attackType`. O DTO evita expor os demais campos do dataset.
+
+O schema é validado ao iniciar (`spring.jpa.hibernate.ddl-auto=validate`); a API não altera a tabela nesta etapa. A URL padrão é `jdbc:postgresql://localhost:5432/cybersecurity`. O usuário e a senha são lidos de `DB_USERNAME` e `DB_PASSWORD`, sem credenciais salvas no projeto. Também é possível configurar `DB_URL`.
+
 ### Executar
 
-Requisitos: JDK 17 ou superior e Apache Maven 3.6.3 ou superior.
+Requisitos: JDK 17 ou superior e PostgreSQL com o banco do Projeto 1 disponível. O Maven Wrapper baixa o Maven 3.10.2 na primeira execução, se necessário.
 
 ```powershell
-mvn spring-boot:run
+$env:DB_USERNAME = "postgres"
+$env:DB_PASSWORD = "SUA_SENHA_LOCAL"
+.\mvnw.cmd spring-boot:run
 ```
 
-Depois, acesse `http://localhost:8080/api/status`. A resposta esperada é:
+Consulte `http://localhost:8080/api/status` para verificar a aplicação ou `http://localhost:8080/api/ataques/primeiro` para receber um registro real do banco:
 
 ```json
 {
-  "status": "online",
-  "projeto": "Projeto 2 - API REST e Aplicação Web"
+  "id": 1,
+  "timestamp": "<data e hora do registro>",
+  "sourceIpAddress": "<IP de origem>",
+  "destinationIpAddress": "<IP de destino>",
+  "attackType": "<tipo de ataque>"
 }
 ```

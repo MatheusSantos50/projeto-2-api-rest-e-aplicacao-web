@@ -77,6 +77,19 @@ curl.exe -u admin:admin123 -X DELETE http://localhost:8080/api/ataques/123
 
 As falhas da API são retornadas em JSON com `timestamp`, `status`, `error`, `message`, `path` e `details`. Validação e JSON malformado retornam `400`; rota ou registro inexistente, `404`; método não permitido, `405`; tipo de conteúdo não suportado, `415`; conflito de integridade no banco, `409`; e erro inesperado, `500` sem detalhes internos. A autenticação mantém `401` e autorização negada retorna `403`, também em JSON.
 
+## Requisito 08 — Relatórios assíncronos
+
+`POST /api/relatorios/ataques` inicia a geração de um CSV em uma fila de trabalho e responde `202 Accepted` com o identificador do relatório. A consulta dos dados usa lotes paginados de 1.000 registros. `GET /api/relatorios/{id}` informa `PROCESSANDO`, `CONCLUIDO` ou `FALHOU`; quando concluir, o campo `downloadUrl` aponta para `GET /api/relatorios/{id}/download`. Os arquivos são gravados em `target/reports/`, ignorado pelo Git. Usuários `USER` e `ADMIN` podem solicitar e baixar relatórios.
+
+```powershell
+$job = curl.exe -s -u usuario:usuario123 -X POST "http://localhost:8080/api/relatorios/ataques" | ConvertFrom-Json
+do {
+    Start-Sleep -Seconds 1
+    $job = curl.exe -s -u usuario:usuario123 "http://localhost:8080/api/relatorios/$($job.id)" | ConvertFrom-Json
+} while ($job.status -eq "PROCESSANDO")
+curl.exe -u usuario:usuario123 "http://localhost:8080$($job.downloadUrl)" -o ataques.csv
+```
+
 ### Executar
 
 Requisitos: JDK 17 ou superior e PostgreSQL com o banco do Projeto 1 disponível. O Maven Wrapper baixa o Maven 3.10.2 na primeira execução, se necessário.

@@ -1,7 +1,8 @@
 package br.com.projeto2.ataque;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +20,8 @@ public class AtaqueService {
     }
 
     @Transactional(readOnly = true)
-    public List<AtaqueResumoResponse> listar() {
-        return repository.findAllByDeletedFalseOrderByIdAsc().stream()
-                .map(AtaqueResumoResponse::from)
-                .toList();
+    public Page<AtaqueResumoResponse> listar(Pageable pageable) {
+        return repository.findAllByDeletedFalse(pageable).map(AtaqueResumoResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -39,7 +38,7 @@ public class AtaqueService {
     }
 
     @Transactional(readOnly = true)
-    public List<AtaqueConsultaResponse> buscar(AtaqueFiltro filtro) {
+    public Page<AtaqueConsultaResponse> buscar(AtaqueFiltro filtro, Pageable pageable) {
         if (filtro.fromTimestamp() != null && filtro.toTimestamp() != null
                 && filtro.fromTimestamp().isAfter(filtro.toTimestamp())) {
             throw new ResponseStatusException(
@@ -47,8 +46,14 @@ public class AtaqueService {
         }
 
         Specification<AtaqueCibernetico> specification = AtaqueSpecifications.comFiltro(filtro);
-        return repository.findAll(specification, Sort.by(Sort.Direction.ASC, "id")).stream()
-                .map(AtaqueConsultaResponse::from)
+        return repository.findAll(specification, pageable).map(AtaqueConsultaResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AtaqueEstatisticaResponse> estatisticasPorTipo() {
+        return repository.estatisticasPorTipo().stream()
+                .map(resultado -> new AtaqueEstatisticaResponse(
+                        resultado.getAttackType(), resultado.getTotal()))
                 .toList();
     }
 

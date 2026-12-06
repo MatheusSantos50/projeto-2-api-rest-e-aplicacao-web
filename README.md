@@ -18,7 +18,7 @@ As rotas de leitura retornam apenas registros ativos. A rota `DELETE` marca `del
 
 | Método | Rota | Operação |
 | --- | --- | --- |
-| `GET` | `/api/ataques` | Lista registros ativos (resumo) |
+| `GET` | `/api/ataques` | Lista registros ativos (resumo paginado) |
 | `GET` | `/api/ataques/{id}` | Consulta um registro ativo |
 | `POST` | `/api/ataques` | Cria um registro e responde `201 Created` |
 | `PUT` | `/api/ataques/{id}` | Atualiza um registro ativo |
@@ -46,7 +46,20 @@ O `POST` e o `PUT` recebem os 25 campos do registro. Os campos obrigatórios sã
 Exemplo com vários filtros na mesma consulta:
 
 ```text
-GET /api/ataques/busca?attackType=malware&protocol=tcp&severityLevel=high&fromTimestamp=2023-05-30T00:00:00&toTimestamp=2023-06-01T00:00:00&minimumAnomalyScore=0.5&maximumAnomalyScore=1.0
+GET /api/ataques/busca?attackType=malware&protocol=tcp&severityLevel=high&fromTimestamp=2023-05-30T00:00:00&toTimestamp=2023-06-01T00:00:00&minimumAnomalyScore=0.5&maximumAnomalyScore=1.0&page=0&size=20
+```
+
+## Requisito 05 — Paginação e estatísticas
+
+`GET /api/ataques` e `GET /api/ataques/busca` aceitam `page` (começa em 0), `size` (padrão 20, máximo 100) e `sort`. A resposta inclui o conteúdo da página e os metadados `totalElements`, `totalPages`, `number` e `size`. Exemplo: `GET /api/ataques?page=1&size=10&sort=id,asc`.
+
+`GET /api/ataques/estatisticas/por-tipo` executa uma consulta SQL agrupada por tipo e retorna a quantidade de registros ativos por categoria, em ordem decrescente. Tipos nulos são apresentados como `Sem tipo informado`.
+
+```json
+[
+  { "attackType": "Malware", "total": 12345 },
+  { "attackType": "DDoS", "total": 9876 }
+]
 ```
 
 ### Executar

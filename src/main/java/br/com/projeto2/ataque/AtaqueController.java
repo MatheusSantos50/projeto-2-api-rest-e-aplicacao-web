@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -36,16 +35,16 @@ public class AtaqueController {
     }
 
     @GetMapping
-    public Page<AtaqueResumoResponse> listar(
+    public AtaquePaginaResponse<AtaqueResumoResponse> listar(
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
-        return service.listar(pageable);
+        return AtaquePaginaResponse.from(service.listar(pageable));
     }
 
     @GetMapping("/busca")
-    public Page<AtaqueConsultaResponse> buscar(
+    public AtaquePaginaResponse<AtaqueConsultaResponse> buscar(
             @ModelAttribute AtaqueFiltro filtro,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
-        return service.buscar(filtro, pageable);
+        return AtaquePaginaResponse.from(service.buscar(filtro, pageable));
     }
 
     @GetMapping("/estatisticas/por-tipo")

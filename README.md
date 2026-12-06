@@ -51,7 +51,7 @@ GET /api/ataques/busca?attackType=malware&protocol=tcp&severityLevel=high&fromTi
 
 ## Requisito 05 — Paginação e estatísticas
 
-`GET /api/ataques` e `GET /api/ataques/busca` aceitam `page` (começa em 0), `size` (padrão 20, máximo 100) e `sort`. A resposta inclui o conteúdo da página e os metadados `totalElements`, `totalPages`, `number` e `size`. Exemplo: `GET /api/ataques?page=1&size=10&sort=id,asc`.
+`GET /api/ataques` e `GET /api/ataques/busca` aceitam `page` (começa em 0), `size` (padrão 20, máximo 100) e `sort`. A resposta inclui `content` e o objeto `page` com os metadados `totalElements`, `totalPages`, `number` e `size`. Exemplo: `GET /api/ataques?page=1&size=10&sort=id,asc`.
 
 `GET /api/ataques/estatisticas/por-tipo` executa uma consulta SQL agrupada por tipo e retorna a quantidade de registros ativos por categoria, em ordem decrescente. Tipos nulos são apresentados como `Sem tipo informado`.
 
